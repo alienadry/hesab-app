@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>حساب شخصی من</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 18px;
+      background: #101827;
+      color: white;
+      font-family: sans-serif;
+    }
+    h1 { font-size: 25px; }
+    .card {
+      background: #1d293b;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    .balance { font-size: 32px; font-weight: bold; }
+    .muted { color: #aab6c8; }
+    input, select, button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    button {
+      background: #38bdf8;
+      color: #082033;
+      font-weight: bold;
+    }
+    .item {
+      padding: 13px 0;
+      border-bottom: 1px solid #354258;
+    }
+    .income { color: #4ade80; }
+    .expense { color: #fb7185; }
+  </style>
+</head>
+<body>
+  <h1>حساب شخصی من 💰</h1>
+  <p class="muted">مدیریت درآمد و هزینه‌ها</p>
+
+  <div class="card">
+    <p class="muted">موجودی کل</p>
+    <div class="balance" id="balance">۰</div>
+  </div>
+
+  <div class="card">
+    <h3>ثبت تراکنش جدید</h3>
+    <select id="type">
+      <option value="income">درآمد</option>
+      <option value="expense">هزینه</option>
+    </select>
+    <input id="amount" type="number" placeholder="مبلغ به تومان">
+    <input id="note" type="text" placeholder="توضیحات">
+    <button onclick="addTransaction()">ثبت تراکنش</button>
+  </div>
+
+  <div class="card">
+    <h3>تراکنش‌ها</h3>
+    <div id="transactions"></div>
+  </div>
+
+<script>
+  let transactions = JSON.parse(
+    localStorage.getItem("transactions") || "[]"
+  );
+
+  function formatMoney(number) {
+    return new Intl.NumberFormat("fa-IR").format(number) + " تومان";
+  }
+
+  function render() {
+    let balance = 0;
+    const list = document.getElementById("transactions");
+    list.innerHTML = "";
+
+    transactions.forEach((t, index) => {
+      balance += t.type === "income" ? t.amount : -t.amount;
+
+      const item = document.createElement("div");
+      item.className = "item";
+
+      const title = document.createElement("strong");
+      title.className = t.type;
+      title.textContent =
+        (t.type === "income" ? "درآمد: " : "هزینه: ") +
+        formatMoney(t.amount);
+
+      const note = document.createElement("div");
+      note.className = "muted";
+      note.textContent = t.note || "بدون توضیحات";
+
+      const date = document.createElement("small");
+      date.className = "muted";
+      date.textContent = t.date;
+
+      const remove = document.createElement("button");
+      remove.textContent = "حذف";
+      remove.style.background = "#fb7185";
+      remove.onclick = () => {
+        transactions.splice(index, 1);
+        save();
+      };
+
+      item.append(title, note, date, remove);
+      list.appendChild(item);
+    });
+
+    document.getElementById("balance").textContent =
+      formatMoney(balance);
+  }
+
+  function save() {
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+    render();
+  }
+
+  function addTransaction() {
+    const amount = Number(document.getElementById("amount").value);
+    const note = document.getElementById("note").value.trim();
+    const type = document.getElementById("type").value;
+
+    if (!amount || amount <= 0) {
+      alert("لطفاً مبلغ معتبر وارد کن");
+      return;
+    }
+
+    transactions.unshift({
+      amount,
+      note,
+      type,
+      date: new Date().toLocaleDateString("fa-IR")
+    });
+
+    document.getElementById("amount").value = "";
+    document.getElementById("note").value = "";
+    save();
+  }
+
+  render();
+</script>
+</body>
+</html>
